@@ -3,7 +3,7 @@ using Opc.Ua;
 using System.Globalization;
 using System.Numerics;
 
-namespace StatePipes.OpcUaBridge
+namespace StatePipes.OpcUa.Common
 {
     /// <summary>
     /// Turns the JSON value of a Set command into a <see cref="Variant"/> of the variable's exact built-in type, the

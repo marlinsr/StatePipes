@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <Import Project="..\SolutionInfo.proj" />
+  <PropertyGroup>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
+    <IsPackable>false</IsPackable>
+    <Description>StatePipes.OpcUa.Common</Description>
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+    <RunAnalyzersDuringBuild>False</RunAnalyzersDuringBuild>
+    <RunAnalyzersDuringLiveAnalysis>False</RunAnalyzersDuringLiveAnalysis>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="2.0.2" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.2.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\StatePipes\StatePipes.csproj" />
+  </ItemGroup>
+  <!-- The broker channels are BrokerProxy's hand-rolled RabbitMQ/Kafka plumbing, shared as linked source so the
+       bridge and the OPC UA server speak exactly the same wire format without a message type registry. -->
+  <ItemGroup>
+    <Compile Include="..\StatePipes.BrokerProxy\ConsumerContext.cs" Link="BrokerChannels\ConsumerContext.cs" />
+    <Compile Include="..\StatePipes.BrokerProxy\ISimpleConnectionChannel.cs" Link="BrokerChannels\ISimpleConnectionChannel.cs" />
+    <Compile Include="..\StatePipes.BrokerProxy\KafkaConnectionChannel.cs" Link="BrokerChannels\KafkaConnectionChannel.cs" />
+    <Compile Include="..\StatePipes.BrokerProxy\RabbitMqConnectionChannel.cs" Link="BrokerChannels\RabbitMqConnectionChannel.cs" />
+    <Compile Include="..\StatePipes.BrokerProxy\SimpleConnectionChannelFactory.cs" Link="BrokerChannels\SimpleConnectionChannelFactory.cs" />
+    <Compile Include="..\StatePipes.BrokerProxy\SimpleMessageHelper.cs" Link="BrokerChannels\SimpleMessageHelper.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="StatePipes.OpcUaBridge" />
+    <InternalsVisibleTo Include="StatePipes.OpcUaServer" />
+    <InternalsVisibleTo Include="StatePipes.Test" />
+  </ItemGroup>
+</Project>

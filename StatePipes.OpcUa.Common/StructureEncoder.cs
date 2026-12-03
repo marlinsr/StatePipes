@@ -1,7 +1,7 @@
 using Newtonsoft.Json.Linq;
 using Opc.Ua;
 
-namespace StatePipes.OpcUaBridge
+namespace StatePipes.OpcUa.Common
 {
     /// <summary>
     /// Encodes a Set command's JSON into a structured value, the inverse of <see cref="StructureDecoder"/>: the

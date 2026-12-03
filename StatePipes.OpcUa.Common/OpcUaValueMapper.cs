@@ -3,7 +3,7 @@ using Newtonsoft.Json.Linq;
 using Opc.Ua;
 using System.Globalization;
 
-namespace StatePipes.OpcUaBridge
+namespace StatePipes.OpcUa.Common
 {
     /// <summary>
     /// Decides what CLR type a variable is published as, and converts read values into it.

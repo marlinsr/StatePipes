@@ -1,3 +1,4 @@
+using StatePipes.OpcUa.Common;
 using StatePipes.Messages;
 using StatePipes.OpcUaBridge.Messages;
 using StatePipes.SelfDescription;

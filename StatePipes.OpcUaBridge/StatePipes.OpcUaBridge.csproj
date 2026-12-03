@@ -40,16 +40,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\StatePipes\StatePipes.csproj" />
-  </ItemGroup>
-  <!-- The broker channels are BrokerProxy's hand-rolled RabbitMQ/Kafka plumbing, shared as linked source so the
-       bridge speaks exactly the same wire format without a message type registry. -->
-  <ItemGroup>
-    <Compile Include="..\StatePipes.BrokerProxy\ConsumerContext.cs" Link="BrokerChannels\ConsumerContext.cs" />
-    <Compile Include="..\StatePipes.BrokerProxy\ISimpleConnectionChannel.cs" Link="BrokerChannels\ISimpleConnectionChannel.cs" />
-    <Compile Include="..\StatePipes.BrokerProxy\KafkaConnectionChannel.cs" Link="BrokerChannels\KafkaConnectionChannel.cs" />
-    <Compile Include="..\StatePipes.BrokerProxy\RabbitMqConnectionChannel.cs" Link="BrokerChannels\RabbitMqConnectionChannel.cs" />
-    <Compile Include="..\StatePipes.BrokerProxy\SimpleConnectionChannelFactory.cs" Link="BrokerChannels\SimpleConnectionChannelFactory.cs" />
-    <Compile Include="..\StatePipes.BrokerProxy\SimpleMessageHelper.cs" Link="BrokerChannels\SimpleMessageHelper.cs" />
+    <ProjectReference Include="..\StatePipes.OpcUa.Common\StatePipes.OpcUa.Common.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="StatePipes.Test" />
