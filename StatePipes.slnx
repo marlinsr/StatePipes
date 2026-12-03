@@ -25,6 +25,9 @@
   <Project Path="StatePipes.OpcUaBridge/StatePipes.OpcUaBridge.csproj">
     <BuildType Solution="All|*" Project="Debug" />
   </Project>
+  <Project Path="StatePipes.OpcUaServer/StatePipes.OpcUaServer.csproj">
+    <BuildType Solution="All|*" Project="Debug" />
+  </Project>
   <Project Path="StatePipes.ServiceCreatorTool.Installer/StatePipes.ServiceCreatorTool.Installer.csproj">
     <BuildType Solution="All|*" Project="Debug" />
   </Project>
