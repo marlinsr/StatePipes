@@ -37,6 +37,40 @@ namespace StatePipes.OpcUaServer.Values
             };
         }
 
+        /// <summary>
+        /// OPC-shaped JSON (as the shared decoders produce it from method arguments) to the JSON a StatePipes service
+        /// reads. Enums stay integers, which the framework's StringEnumConverter accepts. Throws
+        /// <see cref="JsonReaderException"/> when a JSON-string argument does not hold JSON.
+        /// </summary>
+        public static JToken FromOpcShape(JToken? opcValue, MappedType type, AddressSpaceModel model)
+        {
+            if (opcValue == null || opcValue.Type == JTokenType.Null) return JValue.CreateNull();
+            if (type.Kind == MappedKind.JsonString) return opcValue.Type == JTokenType.String ? JToken.Parse((string)opcValue!) : opcValue;
+            if (type.IsArray)
+            {
+                if (opcValue is not JArray array) return opcValue;
+                var element = type with { IsArray = false };
+                return new JArray(array.Select(e => FromOpcShape(e, element, model)));
+            }
+            if (type.Kind == MappedKind.Structure)
+            {
+                if (opcValue is not JObject value) return opcValue;
+                JObject shaped = [];
+                foreach (var field in model.StructuresByName[type.DeclaredTypeFullName!].Fields)
+                    if (value.TryGetValue(field.Name, out var member)) shaped[field.Name] = FromOpcShape(member, field.Type, model);
+                return shaped;
+            }
+            if (type.Kind == MappedKind.Enumeration) return opcValue;
+            if (type.ClrFullName == TimeSpanName && opcValue.Type is JTokenType.Float or JTokenType.Integer)
+                return new JValue(TimeSpan.FromMilliseconds((double)opcValue).ToString("c", CultureInfo.InvariantCulture));
+            if ((type.ClrFullName == DateTimeName || type.ClrFullName == DateTimeOffsetName) && opcValue.Type == JTokenType.Date)
+            {
+                var at = (DateTime)opcValue;
+                return new JValue((at.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : at.ToUniversalTime()).ToString("O", CultureInfo.InvariantCulture));
+            }
+            return opcValue;
+        }
+
         private static JToken EnumValue(JToken value, DeclaredEnumeration enumeration)
         {
             if (value.Type != JTokenType.String) return value;
