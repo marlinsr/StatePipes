@@ -69,6 +69,7 @@ namespace StatePipes.OpcUaServer.Values
         }
 
         private static bool Matches(ExtensionObject extension, NodeId encodingId) =>
-            extension.TypeId.IdType == encodingId.IdType && Equals(extension.TypeId.Identifier, encodingId.Identifier) && extension.TypeId.NamespaceIndex == encodingId.NamespaceIndex;
+            extension.TypeId.IdType == encodingId.IdType && extension.TypeId.NamespaceIndex == encodingId.NamespaceIndex
+            && extension.TypeId.IdentifierAsString == encodingId.IdentifierAsString;
     }
 }
