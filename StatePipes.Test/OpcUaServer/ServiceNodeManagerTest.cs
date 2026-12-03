@@ -158,6 +158,11 @@ namespace StatePipes.Test.OpcUaServer
             Assert.AreEqual(1500.0, call.Arguments[1].AsBoxedObject(Variant.BoxingBehavior.Legacy));
             var decoded = StructureDecoder.ToJToken(call.Arguments[0], codec.Layout(typeof(Measurement).FullName!), false);
             Assert.AreEqual("rpm", (string?)decoded["Units"]);
+            // The stack decodes the TypeId with a namespace URI; OnCommand gets it with this namespace's index.
+            var typeId = ((ExtensionObject)call.Arguments[0].AsBoxedObject(Variant.BoxingBehavior.Legacy)!).TypeId;
+            Assert.IsNull(typeId.NamespaceUri);
+            Assert.AreEqual(_fixture.NamespaceIndex, typeId.NamespaceIndex);
+            Assert.AreEqual(StatusCodes.Good, new CommandEncoder(model, codec).TryEncode(SetSpeed, call.Arguments, out _).Code);
             result = StatusCodes.BadCommunicationError;
             Assert.AreEqual(StatusCodes.BadCommunicationError, (await _client.CallAsync(_fixture.Node("Commands"), method, speed, new Variant(1500.0))).Code);
         }

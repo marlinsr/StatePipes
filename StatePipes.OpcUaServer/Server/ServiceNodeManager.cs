@@ -327,9 +327,31 @@ namespace StatePipes.OpcUaServer.Server
                 method.AddChild(method.InputArguments);
             }
             var commandType = spec.MessageTypeFullName;
-            method.OnCallMethod = (context, _, inputArguments, _) => OnCommand?.Invoke(commandType, [.. inputArguments]) ?? StatusCodes.BadCommunicationError;
+            method.OnCallMethod = (context, _, inputArguments, _) =>
+                OnCommand?.Invoke(commandType, [.. (inputArguments.ToArray() ?? []).Select(Normalize)]) ?? StatusCodes.BadCommunicationError;
             parent.AddChild(method);
             return method;
+        }
+
+        /// <summary>
+        /// The stack decodes a structure argument's TypeId with its namespace URI; this gives it the namespace index,
+        /// as the structure codec writes it, so arguments compare and decode the same way as values the server made.
+        /// </summary>
+        private Variant Normalize(Variant argument)
+        {
+            if (argument.TypeInfo.BuiltInType != BuiltInType.ExtensionObject) return argument;
+            var boxed = argument.AsBoxedObject(Variant.BoxingBehavior.Legacy);
+            if (boxed is ExtensionObject extension) return new Variant(Normalize(extension));
+            if (boxed is Array array) return new Variant((ArrayOf<ExtensionObject>)array.Cast<object?>().Select(e => e is ExtensionObject x ? Normalize(x) : ExtensionObject.Null).ToArray());
+            return argument;
+        }
+
+        private ExtensionObject Normalize(ExtensionObject extension)
+        {
+            if (string.IsNullOrEmpty(extension.TypeId.NamespaceUri)) return extension;
+            var typeId = ExpandedNodeId.ToNodeId(extension.TypeId, Server.NamespaceUris);
+            if (typeId.IsNull || !extension.TryGetAsBinary(out ByteString body)) return extension;
+            return new ExtensionObject((ExpandedNodeId)typeId, body);
         }
 
         private void DeleteModelNode(string path, List<ModelChangeStructureDataType> changes)
