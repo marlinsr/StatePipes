@@ -15,87 +15,8 @@ namespace StatePipes.Test.OpcUaServer
 {
     [TestClass]
     [TestCategory(TestCategories.Unit)]
-    public class ServiceBindingTest
+    public class ServiceBindingTest : ServiceBindingFixture
     {
-        private static readonly string Heartbeat = typeof(HeartbeatEvent).FullName!;
-        private static readonly string GetSelfDescription = typeof(GetSelfDescriptionCommand).FullName!;
-        private static readonly string GetAllStatus = typeof(GetAllStateMachineStatusCommand).FullName!;
-        private static readonly string Pump = typeof(PumpStatusEvent).FullName!;
-        private static readonly string SetSpeed = typeof(SetSpeedCommand).FullName!;
-        private static readonly string P = $"Events.{Pump}";
-
-        private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero));
-        private readonly FakeServiceChannelFactory _channels = new();
-        private readonly CancellationTokenSource _cts = new();
-        private ServerFixture _fixture = null!;
-        private TestClient _client = null!;
-        private ServiceClient _service = null!;
-        private Task _run = Task.CompletedTask;
-        private long _heartbeats;
-
-        [TestInitialize]
-        public async Task Start()
-        {
-            _fixture = await ServerFixture.StartAsync();
-            _service = new ServiceClient(_fixture.Settings.BusConfig, _fixture.Settings.HeartbeatTimeout, _time, _channels.Create);
-            ServiceBinding binding = new(_fixture.Settings, _service, _fixture.NodeManager, _time);
-            _run = binding.RunAsync(_cts.Token);
-            _client = await _fixture.ConnectAsync();
-        }
-
-        [TestCleanup]
-        public async Task Stop()
-        {
-            _cts.Cancel();
-            try { await _run; } catch (OperationCanceledException) { }
-            _service.Dispose();
-            await _client.DisposeAsync();
-            await _fixture.DisposeAsync();
-        }
-
-        private FakeServiceChannel Channel => _channels.Wait();
-
-        private static void WaitFor(Func<bool> condition, string what)
-        {
-            var deadline = DateTime.UtcNow.AddSeconds(10);
-            while (!condition())
-            {
-                if (DateTime.UtcNow > deadline) Assert.Fail($"Timed out waiting for {what}");
-                Thread.Sleep(20);
-            }
-        }
-
-        private int SentCount(string type) => Channel.Sent.Count(s => s.RoutingKey == type);
-
-        private void Advance(TimeSpan by)
-        {
-            var step = TimeSpan.FromMilliseconds(500);
-            for (var left = by; left > TimeSpan.Zero; left -= step)
-            {
-                Thread.Sleep(30);
-                _time.Advance(left < step ? left : step);
-            }
-            Thread.Sleep(50);
-        }
-
-        private void SendHeartbeat() => Channel.DeliverEvent(Heartbeat, new HeartbeatEvent(Interlocked.Increment(ref _heartbeats)));
-
-        private async Task<object?> ReadAsync(string path) => (await _client.ReadAsync(_fixture.Node(path))).WrappedValue.AsBoxedObject(Variant.BoxingBehavior.Legacy);
-
-        /// <summary>Heartbeat, answer the self-description request, and wait until the binding asks for the state machines.</summary>
-        private void Discover(params Type[] types)
-        {
-            SendHeartbeat();
-            WaitFor(() => SentCount(GetSelfDescription) == 1, "GetSelfDescriptionCommand");
-            Channel.DeliverResponse(typeof(SelfDescriptionEvent).FullName!, new SelfDescriptionEvent(Describe.Types(types)));
-            WaitFor(() => SentCount(GetAllStatus) == 1, "GetAllStateMachineStatusCommand");
-        }
-
-        private void DiscoverPump() => Discover(typeof(PumpStatusEvent), typeof(SetSpeedCommand));
-
-        private static PumpStatusEvent Sample(double speed) => new(new Measurement(speed, "rpm"), true, PumpMode.Auto, TimeSpan.FromSeconds(1), 1m,
-            DateTimeOffset.UtcNow, null, [], [], new int[,] { { 1 } });
-
         [TestMethod]
         public async Task Discovery_BuildsAddressSpace()
         {

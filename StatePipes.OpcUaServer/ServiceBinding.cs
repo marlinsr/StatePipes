@@ -34,6 +34,8 @@ namespace StatePipes.OpcUaServer
         private DateTime? _discoveredAt;
         private bool _discoveryWanted;
         private DateTime? _lastDiscoveryRequest;
+        /// <summary>The service was lost since the last discovery: the next one marks event values as last usable.</summary>
+        private bool _lost;
 
         private abstract record Item;
         private sealed record MessageItem(string Type, byte[] Body, DateTime ReceivedUtc) : Item;
@@ -76,8 +78,14 @@ namespace StatePipes.OpcUaServer
         {
             switch (item)
             {
-                case ConnectedItem connected:
-                    if (connected.Connected) RequestDiscovery();
+                case ConnectedItem { Connected: true }:
+                    RequestDiscovery();
+                    RefreshStatus();
+                    break;
+                case ConnectedItem:
+                    // Values stay as they were last known; only their quality says they may no longer be true.
+                    _lost = true;
+                    nodes.SetQuality(StatusCodes.BadCommunicationError, QualityScope.All);
                     RefreshStatus();
                     break;
                 case TickItem:
@@ -136,6 +144,12 @@ namespace StatePipes.OpcUaServer
                 _mapper = new EventValueMapper(model, codec);
                 _encoder = new CommandEncoder(model, codec);
                 _model = model;
+            }
+            if (_lost)
+            {
+                // State machines return to Good when AllStateStatusEvent answers; each event's variables with its next event.
+                nodes.SetQuality(StatusCodes.UncertainLastUsableValue, QualityScope.EventsOnly);
+                _lost = false;
             }
             _discoveredAt = time.GetUtcNow().UtcDateTime;
             _discoveryWanted = false;

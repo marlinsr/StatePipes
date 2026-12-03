@@ -113,6 +113,39 @@ namespace StatePipes.Test.OpcUaServer
             await subscription.ApplyChangesAsync(CancellationToken.None);
         }
 
+        /// <summary>Subscribes to the events <paramref name="notifier"/> reports, passing each event's EventType.</summary>
+        public async Task SubscribeEventsAsync(NodeId notifier, Action<NodeId> onEvent)
+        {
+            Subscription subscription = new(_telemetry, new SubscriptionOptions
+            {
+                DisplayName = $"Events {notifier}",
+                PublishingInterval = 50,
+                PublishingEnabled = true,
+                KeepAliveCount = 10,
+                LifetimeCount = 100
+            });
+            _session.AddSubscription(subscription);
+            await subscription.CreateAsync(CancellationToken.None);
+            EventFilter filter = new();
+            filter.AddSelectClause(ObjectTypeIds.BaseEventType, new QualifiedName(BrowseNames.EventType));
+            MonitoredItem item = new(_telemetry, new MonitoredItemOptions
+            {
+                StartNodeId = notifier,
+                AttributeId = Attributes.EventNotifier,
+                MonitoringMode = MonitoringMode.Reporting,
+                SamplingInterval = 0,
+                QueueSize = 100,
+                Filter = filter
+            });
+            item.Notification += (_, e) =>
+            {
+                if (e.NotificationValue is EventFieldList fields && fields.EventFields.Count > 0 && fields.EventFields[0].TryGetValue(out NodeId eventType))
+                    onEvent(eventType);
+            };
+            subscription.AddItem(item);
+            await subscription.ApplyChangesAsync(CancellationToken.None);
+        }
+
         public async Task<T?> ReadDataTypeDefinitionAsync<T>(NodeId dataTypeId) where T : class, IEncodeable
         {
             var value = await ReadAsync(dataTypeId, Attributes.DataTypeDefinition);
