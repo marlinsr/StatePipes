@@ -1,3 +1,14 @@
-// The host is added with the ServiceWorker (Task 11 of the implementation plan); until then the project only
-// carries the library code its tests exercise.
-return;
+using StatePipes.OpcUaServer;
+using StatePipes.ProcessLevelServices;
+using System.Runtime.InteropServices;
+
+Worker.InitializeProcessLevelServices(args);
+var builder = Host.CreateApplicationBuilder(args);
+if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+{
+    builder.Services.AddWindowsService();
+}
+builder.Services.AddHostedService<ServiceWorker>();
+
+var host = builder.Build();
+host.Run();

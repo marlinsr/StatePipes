@@ -633,3 +633,48 @@ docker run -d --name opcuabridge --network Acme-net \
 Message naming, the Set and Exec type rules, monitor behavior, ordering guarantees and size limits for large servers are
 covered in the
 [OpcUaBridge README](https://github.com/marlinsr/StatePipes/blob/main/StatePipes.OpcUaBridge/README.md).
+
+### StatePipes.OpcUaServer: `bigfish88/statepipesopcuaserver`
+
+The reverse of the bridge: presents one StatePipes service as an OPC UA server, so SCADA and HMI clients such as Ignition
+see the service as tags and methods without a custom driver. On startup it asks the service for its self-description and
+builds the address space from it: each public event becomes an object of variables (value objects become declared
+Structure DataTypes, enums declared Enumerations), each state machine shows its current and previous state, and each
+public command becomes a method. When the service is redeployed with different messages, the server rediscovers it and
+changes only the nodes that changed, so client subscriptions on the rest keep working. Losing the service is shown as
+quality (`Bad_CommunicationError`), never as a value.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `BROKER`, `EXCHANGE` | required | The service to serve. `ssl://` means Kafka, anything else RabbitMQ. |
+| `CERTPATH`, `PWPATH` | none | Broker client certificate (`.p12`) and password file |
+| `OPCUA_PORT` | `4840` | Port the server listens on |
+| `OPCUA_HOSTNAME` | the machine's host name | Host name in the endpoint URL |
+| `OPCUA_APPLICATION_NAME` | `StatePipes.OpcUaServer` | Application name; the application URI is `urn:statepipes:opcuaserver:<EXCHANGE>` |
+| `OPCUA_PKI_PATH` | `<app>/pki` (`/pki` in the image) | Server certificate and trusted/rejected client certificates; mount a volume |
+| `OPCUA_AUTO_ACCEPT_UNTRUSTED` | `false` | Trust any client certificate; development only |
+| `OPCUA_ALLOW_INSECURE` | `false` | Also offer the `None` security policy |
+| `OPCUA_ANONYMOUS` | `false` | Allow anonymous sessions |
+| `OPCUA_USERNAME`, `OPCUA_PASSWORD` or `OPCUA_PASSWORD_PATH` | none | The one username/password user |
+| `OPCUA_COMMAND_FILTER` | none (all public commands) | Regex on command full names; only matches become methods |
+| `OPCUA_READ_ONLY` | `false` | Leave out `Commands/` |
+| `HEARTBEAT_TIMEOUT_SECONDS` | `3` | No heartbeat for this long means the service is lost |
+| `RECONNECT_SECONDS` | `5` | Delay between rediscovery attempts |
+
+One of `OPCUA_ANONYMOUS=true` or `OPCUA_USERNAME` must be set, or the server refuses to start: otherwise no client could
+open a session.
+
+```sh
+docker run -d --name pump-opcua --network Acme-net -p 4840:4840 \
+  -v /path/to/certs:/usr/share/StatePipes/StatePipes.OpcUaServer/Certs:ro \
+  -v /path/to/root_ca.pem:/etc/ssl/certs/root_ca.pem:ro \
+  -v /path/to/intermediate_ca.pem:/etc/ssl/certs/intermediate_ca.pem:ro \
+  -v pump-opcua-pki:/pki \
+  -e BROKER=amqps://amqp09-broker/Production -e EXCHANGE=PumpService \
+  -e CERTPATH=amqpuser.amqp09-broker.client.p12 -e PWPATH=CommonPassword.txt \
+  -e OPCUA_HOSTNAME=pump-opcua -e OPCUA_USERNAME=scada -e OPCUA_PASSWORD_PATH=/run/secrets/opcua_password \
+  bigfish88/statepipesopcuaserver:latest
+```
+
+The address space, type mapping, quality codes, method results and connecting Ignition are covered in the
+[OpcUaServer README](https://github.com/marlinsr/StatePipes/blob/main/StatePipes.OpcUaServer/README.md).

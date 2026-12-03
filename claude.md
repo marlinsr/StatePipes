@@ -65,8 +65,11 @@ dotnet format
 - `StatePipes.ClaudePlugin`: a Claude Code plugin whose skills (`statepipes-scaffold`, `-conventions`, `-verify`, …)
   replicate the ServiceCreatorTool output. Tests in `StatePipes.Test/ClaudePlugin/` check the skill recipes against the
   real templates and generators, so a change to either side must keep them in sync.
-- `StatePipes.Explorer` (web UI), `StatePipes.BrokerProxy`, `StatePipes.OpcUaBridge`: Docker-hosted tools published as
-  `bigfish88/*` images. `OpcUaServer` is a test OPC UA server. `StatePipes.Diagrammer` renders state machine diagrams.
+- `StatePipes.Explorer` (web UI), `StatePipes.BrokerProxy`, `StatePipes.OpcUaBridge` (an OPC UA server as a StatePipes
+  service), `StatePipes.OpcUaServer` (a StatePipes service as an OPC UA server): Docker-hosted tools published as
+  `bigfish88/*` images. `StatePipes.OpcUa.Common` is the library the two OPC UA tools share (broker channels, OPC UA
+  value and structure encoders). `OpcUaServer` is a test OPC UA server. `StatePipes.Diagrammer` renders state machine
+  diagrams.
 
 ## Rules
 - Never use blocking calls (`.Result`, `.Wait()`) in states, guards or message-processing loops; guards must be fast.
