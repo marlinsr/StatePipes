@@ -12,8 +12,9 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["StatePipes.OpcUaBridge/StatePipes.OpcUaBridge.csproj", "StatePipes.OpcUaBridge/"]
 COPY ["StatePipes/StatePipes.csproj", "StatePipes/"]
+COPY ["StatePipes.OpcUa.Common/StatePipes.OpcUa.Common.csproj", "StatePipes.OpcUa.Common/"]
 RUN dotnet restore "./StatePipes.OpcUaBridge/StatePipes.OpcUaBridge.csproj"
-# Copies StatePipes.BrokerProxy too: the bridge compiles its broker channels as linked source.
+# Copies StatePipes.BrokerProxy too: StatePipes.OpcUa.Common compiles its broker channels as linked source.
 COPY . .
 WORKDIR "/src/StatePipes.OpcUaBridge"
 RUN dotnet build "./StatePipes.OpcUaBridge.csproj" -c $BUILD_CONFIGURATION -o /app/build

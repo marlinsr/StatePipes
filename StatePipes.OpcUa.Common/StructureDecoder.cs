@@ -2,7 +2,7 @@ using Newtonsoft.Json.Linq;
 using Opc.Ua;
 using static StatePipes.ProcessLevelServices.LoggerHolder;
 
-namespace StatePipes.OpcUaBridge
+namespace StatePipes.OpcUa.Common
 {
     /// <summary>
     /// Decodes structured values into JSON shaped as their <see cref="StructureLayout"/>.

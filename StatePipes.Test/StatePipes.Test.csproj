@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
@@ -29,6 +29,8 @@
     <ProjectReference Include="..\StatePipes.ServiceCreatorToolSetup\StatePipes.ServiceCreatorToolSetup.csproj" />
     <ProjectReference Include="..\StatePipes\StatePipes.csproj" />
     <ProjectReference Include="..\StatePipes.OpcUaBridge\StatePipes.OpcUaBridge.csproj" />
+    <ProjectReference Include="..\StatePipes.OpcUaServer\StatePipes.OpcUaServer.csproj" />
+    <ProjectReference Include="..\StatePipes.Test.IntegrationService\StatePipes.Test.IntegrationService.csproj" />
     <ProjectReference Include="..\OpcUaServer\OpcUaServer.csproj" />
     <!-- Built first so HeadlessEndToEndTest can run it from its own output folder; nothing is referenced or copied -->
     <ProjectReference Include="..\StatePipes.Diagrammer\StatePipes.Diagrammer.csproj" ReferenceOutputAssembly="false" />

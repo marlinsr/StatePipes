@@ -1,11 +1,11 @@
 using Opc.Ua;
 
-namespace StatePipes.OpcUaBridge
+namespace StatePipes.OpcUa.Common
 {
     /// <summary>
     /// The fields of an OPC UA structure DataType in encoding order, as read from its StructureDefinition. The
     /// bridge publishes a structured value as a type named after the DataType (see
-    /// <see cref="OpcUaNaming.ToStructureTypeNames"/>) and decodes the binary body field by field with it.
+    /// the bridge's OpcUaNaming.ToStructureTypeNames) and decodes the binary body field by field with it.
     ///
     /// <para>Fields are added after the layout is registered, so a structure that holds an array of itself
     /// points back at its own layout.</para>

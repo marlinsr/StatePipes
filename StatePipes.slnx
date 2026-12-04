@@ -19,7 +19,16 @@
   <Project Path="StatePipes.Explorer/StatePipes.Explorer.csproj">
     <BuildType Solution="All|*" Project="Debug" />
   </Project>
+  <Project Path="StatePipes.OpcUa.Common/StatePipes.OpcUa.Common.csproj">
+    <BuildType Solution="All|*" Project="Debug" />
+  </Project>
   <Project Path="StatePipes.OpcUaBridge/StatePipes.OpcUaBridge.csproj">
+    <BuildType Solution="All|*" Project="Debug" />
+  </Project>
+  <Project Path="StatePipes.OpcUaServer/StatePipes.OpcUaServer.csproj">
+    <BuildType Solution="All|*" Project="Debug" />
+  </Project>
+  <Project Path="StatePipes.Test.IntegrationService/StatePipes.Test.IntegrationService.csproj">
     <BuildType Solution="All|*" Project="Debug" />
   </Project>
   <Project Path="StatePipes.ServiceCreatorTool.Installer/StatePipes.ServiceCreatorTool.Installer.csproj">

@@ -1,3 +1,4 @@
+using StatePipes.OpcUa.Common;
 using Newtonsoft.Json.Linq;
 using Opc.Ua;
 using StatePipes.BrokerProxy;

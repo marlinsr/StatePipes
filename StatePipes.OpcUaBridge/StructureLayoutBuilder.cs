@@ -1,3 +1,4 @@
+using StatePipes.OpcUa.Common;
 using Opc.Ua;
 
 namespace StatePipes.OpcUaBridge
