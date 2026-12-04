@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A StatePipes service for integration tests. It lives outside StatePipes.Test because a service registers every
+       state machine, workflow and handler in its assembly, and the test assembly holds many (some deliberately invalid). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <Import Project="..\SolutionInfo.proj" />
+  <PropertyGroup>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
+    <IsPackable>false</IsPackable>
+    <Description>StatePipes.Test.IntegrationService</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\StatePipes\StatePipes.csproj" />
+  </ItemGroup>
+
+</Project>

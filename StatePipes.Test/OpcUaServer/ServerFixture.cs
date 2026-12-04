@@ -23,14 +23,14 @@ namespace StatePipes.Test.OpcUaServer
         public string EndpointUrl => $"opc.tcp://localhost:{Settings.Port}/StatePipes";
         public string ClientPkiPath => Path.Combine(_root, "client-pki");
         public NodeId Node(string path) => new(path, NamespaceIndex);
-        public NodeId Root => new(Exchange, NamespaceIndex);
+        public NodeId Root => new(Settings.Exchange, NamespaceIndex);
 
-        public static async Task<ServerFixture> StartAsync(bool allowInsecure = true, bool allowAnonymous = true, string? userName = null, string? password = null)
+        public static async Task<ServerFixture> StartAsync(bool allowInsecure = true, bool allowAnonymous = true, string? userName = null, string? password = null, BusConfig? busConfig = null)
         {
             ServerFixture fixture = new();
             fixture.Settings = new ServerSettings
             {
-                BusConfig = new BusConfig("amqps://broker", Exchange, "c.p12", "p.txt"),
+                BusConfig = busConfig ?? new BusConfig("amqps://broker", Exchange, "c.p12", "p.txt"),
                 HostName = "localhost",
                 Port = FreePort(),
                 PkiPath = Path.Combine(fixture._root, "server-pki"),
