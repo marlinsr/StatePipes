@@ -208,6 +208,16 @@ namespace StatePipes.Test.OpcUaServer
             Assert.AreEqual(0, AddressSpaceModel.Empty.Nodes.Count);
             Assert.AreEqual(0, AddressSpaceModel.Empty.Structures.Count);
         }
+
+        [TestMethod]
+        public void FieldsNamedLikeServerVariables_KeepPathsUnique()
+        {
+            var model = AddressSpaceModel.Build(Describe.Types(typeof(ReservedNamesEvent)), null, false);
+            var paths = model.Nodes.Select(n => n.Path).ToList();
+            Assert.AreEqual(paths.Count, paths.Distinct().Count(), string.Join(", ", paths));
+            Assert.AreEqual(3, model.EventFields[typeof(ReservedNamesEvent).FullName!].Count);
+            Assert.IsTrue(ModelDiff.Between(model, model).IsEmpty);
+        }
     }
 
     public record L2Holder(L2 A) : StatePipes.Interfaces.IEvent;

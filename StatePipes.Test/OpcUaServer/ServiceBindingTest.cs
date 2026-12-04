@@ -53,6 +53,35 @@ namespace StatePipes.Test.OpcUaServer
         }
 
         [TestMethod]
+        public async Task StatusRefresh_IsNotATransition()
+        {
+            DiscoverPump();
+            // What GetAllStateMachineStatusCommand answers: each machine's StateStatusEvent as a response, then AllStateStatusEvent.
+            Channel.DeliverResponse(typeof(StateStatusEvent).FullName!, new StateStatusEvent("Idle", "Pump"));
+            Channel.DeliverResponse(typeof(AllStateStatusEvent).FullName!, new AllStateStatusEvent([new StateStatus("Pump", "Idle")]));
+            WaitFor(() => ReadAsync("StateMachines.Pump.CurrentState").Result as string == "Idle", "Idle");
+            Assert.AreEqual(0UL, await ReadAsync("StateMachines.Pump.TransitionCount"));
+            Assert.IsNull(await ReadAsync("StateMachines.Pump.PreviousState"));
+            Channel.DeliverEvent(typeof(StateStatusEvent).FullName!, new StateStatusEvent("Running", "Pump"));
+            WaitFor(() => ReadAsync("StateMachines.Pump.CurrentState").Result as string == "Running", "Running");
+            Assert.AreEqual(1UL, await ReadAsync("StateMachines.Pump.TransitionCount"));
+            Assert.AreEqual("Idle", await ReadAsync("StateMachines.Pump.PreviousState"));
+        }
+
+        [TestMethod]
+        public async Task StaleDisconnectNotification_DoesNotMarkValuesBad()
+        {
+            DiscoverPump();
+            Channel.DeliverResponse(typeof(AllStateStatusEvent).FullName!, new AllStateStatusEvent([new StateStatus("Pump", "Idle")]));
+            WaitFor(() => ReadAsync("StateMachines.Pump.CurrentState").Result as string == "Idle", "Idle");
+            // A late heartbeat and the timeout check can deliver their notifications out of order.
+            _service.OnConnectedChanged!(false);
+            Channel.DeliverEvent(Pump, Sample(3));
+            WaitFor(() => ReadAsync($"{P}.ReceivedCount").Result is 1UL, "the event after the notification");
+            Assert.AreEqual(StatusCodes.Good, (await _client.ReadAsync(_fixture.Node("StateMachines.Pump.CurrentState"))).StatusCode.Code);
+        }
+
+        [TestMethod]
         public async Task MethodCall_PublishesCommand()
         {
             DiscoverPump();

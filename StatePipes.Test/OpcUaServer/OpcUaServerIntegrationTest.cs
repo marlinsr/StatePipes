@@ -86,6 +86,9 @@ namespace StatePipes.Test.OpcUaServer
                 var machines = await opcUa.BrowseNamesAsync(fixture.Node("StateMachines"));
                 await WaitForAsync(async () => (machines = await opcUa.BrowseNamesAsync(fixture.Node("StateMachines"))).Count == 1, TimeSpan.FromSeconds(5), "the state machine");
                 await WaitForAsync(async () => await Read($"StateMachines.{machines[0]}.CurrentState") as string == "RunningState", TimeSpan.FromSeconds(5), "RunningState");
+                // Discovery's status refresh is not a transition; the start is the only one.
+                Assert.AreEqual("IdleState", await Read($"StateMachines.{machines[0]}.PreviousState"));
+                Assert.AreEqual(1UL, await Read($"StateMachines.{machines[0]}.TransitionCount"));
                 await WaitForAsync(async () => await Read($"Events.{typeof(PumpRunningEvent).FullName}.Speed") is 42, TimeSpan.FromSeconds(5), "PumpRunningEvent.Speed");
             }
             finally

@@ -7,7 +7,7 @@ namespace StatePipes.OpcUaServer.Model
     /// </summary>
     /// <param name="AddedNodes">In the new model's order: parents first.</param>
     /// <param name="RemovedNodes">Children first, so each can be deleted before its parent.</param>
-    /// <param name="ReplacedNodes">In the new model's order, holding the new specs.</param>
+    /// <param name="ReplacedNodes">In the new model's order, holding the new specs; includes every descendant of a replaced node.</param>
     internal sealed record ModelDiff(IReadOnlyList<NodeSpec> AddedNodes, IReadOnlyList<NodeSpec> RemovedNodes, IReadOnlyList<NodeSpec> ReplacedNodes,
         IReadOnlyList<string> AddedDataTypes, IReadOnlyList<string> RemovedDataTypes, IReadOnlyList<string> ReplacedDataTypes)
     {
@@ -19,7 +19,10 @@ namespace StatePipes.OpcUaServer.Model
             var currentNodes = current.Nodes.ToDictionary(n => n.Path);
             var nextPaths = next.Nodes.Select(n => n.Path).ToHashSet();
             var added = next.Nodes.Where(n => !currentNodes.ContainsKey(n.Path)).ToList();
-            var replaced = next.Nodes.Where(n => currentNodes.TryGetValue(n.Path, out var old) && old.Signature != n.Signature).ToList();
+            // Replacing a node deletes its descendants with it, so every kept descendant is replaced too (parents come first).
+            HashSet<string> replacedPaths = [];
+            var replaced = next.Nodes.Where(n => currentNodes.TryGetValue(n.Path, out var old)
+                && (old.Signature != n.Signature || replacedPaths.Contains(n.ParentPath)) && replacedPaths.Add(n.Path)).ToList();
             var removed = current.Nodes.Where(n => !nextPaths.Contains(n.Path)).Reverse().ToList();
 
             var currentTypes = DataTypeSignatures(current);

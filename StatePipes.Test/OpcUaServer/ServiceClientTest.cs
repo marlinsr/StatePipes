@@ -30,7 +30,7 @@ namespace StatePipes.Test.OpcUaServer
             _client = new ServiceClient(_bus, TimeSpan.FromSeconds(3), _time, _channels.Create)
             {
                 OnConnectedChanged = c => _changes.Enqueue(c),
-                OnMessage = (t, b, at) => _messages.Enqueue((t, b, at)),
+                OnMessage = (t, b, at, _) => _messages.Enqueue((t, b, at)),
             };
             _run = _client.RunAsync(_cts.Token);
         }

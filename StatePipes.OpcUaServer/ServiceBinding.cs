@@ -36,16 +36,19 @@ namespace StatePipes.OpcUaServer
         private DateTime? _lastDiscoveryRequest;
         /// <summary>The service was lost since the last discovery: the next one marks event values as last usable.</summary>
         private bool _lost;
+        /// <summary>The liveness the address space reflects; notifications that would not change it are stale and ignored.</summary>
+        private bool _connected;
 
         private abstract record Item;
-        private sealed record MessageItem(string Type, byte[] Body, DateTime ReceivedUtc) : Item;
+        /// <param name="IsResponse">Sent to this server in answer to a request, rather than broadcast by the service.</param>
+        private sealed record MessageItem(string Type, byte[] Body, DateTime ReceivedUtc, bool IsResponse) : Item;
         private sealed record ConnectedItem(bool Connected) : Item;
         private sealed record TickItem : Item;
 
         /// <summary>Runs the client, the update consumer and the discovery timer until <paramref name="ct"/> is cancelled.</summary>
         public Task RunAsync(CancellationToken ct)
         {
-            client.OnMessage = (type, body, at) => _items.Writer.TryWrite(new MessageItem(type, body, at));
+            client.OnMessage = (type, body, at, isResponse) => _items.Writer.TryWrite(new MessageItem(type, body, at, isResponse));
             client.OnConnectedChanged = connected => _items.Writer.TryWrite(new ConnectedItem(connected));
             nodes.OnCommand = OnCommand;
             return Task.WhenAll(client.RunAsync(ct), ConsumeAsync(ct), TickAsync(ct));
@@ -78,11 +81,18 @@ namespace StatePipes.OpcUaServer
         {
             switch (item)
             {
-                case ConnectedItem { Connected: true }:
-                    RequestDiscovery();
-                    RefreshStatus();
-                    break;
                 case ConnectedItem:
+                    // Notifications can arrive out of order (a late heartbeat racing the timeout check): act on the client's
+                    // liveness now, and only when it differs from what was last applied.
+                    var connected = client.IsConnected;
+                    if (connected == _connected) { RefreshStatus(); break; }
+                    _connected = connected;
+                    if (connected)
+                    {
+                        RequestDiscovery();
+                        RefreshStatus();
+                        break;
+                    }
                     // Values stay as they were last known; only their quality says they may no longer be true.
                     _lost = true;
                     nodes.SetQuality(StatusCodes.BadCommunicationError, QualityScope.All);
@@ -108,7 +118,9 @@ namespace StatePipes.OpcUaServer
             }
             else if (message.Type == StateStatusType)
             {
-                if (Deserialize<StateStatusEvent>(message) is { } status) nodes.SetStateMachine(status.StateMachineName, status.State, true, message.ReceivedUtc);
+                // A machine broadcasts StateStatusEvent on each transition; answering GetAllStateMachineStatusCommand it
+                // also sends one per machine as a response, which only restates the current state.
+                if (Deserialize<StateStatusEvent>(message) is { } status) nodes.SetStateMachine(status.StateMachineName, status.State, !message.IsResponse, message.ReceivedUtc);
             }
             else if (_model != null && _model.EventFields.ContainsKey(message.Type)) ApplyEvent(message);
             else if (!IsFrameworkType(message.Type))

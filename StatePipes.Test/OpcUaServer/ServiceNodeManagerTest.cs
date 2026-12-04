@@ -221,6 +221,13 @@ namespace StatePipes.Test.OpcUaServer
         }
 
         [TestMethod]
+        public async Task Security_UserWithoutPassword_RefusesToStart()
+        {
+            var ex = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => ServerFixture.StartAsync(allowAnonymous: false, userName: "scada"));
+            StringAssert.Contains(ex.Message, "OPCUA_PASSWORD");
+        }
+
+        [TestMethod]
         public async Task Security_InsecureAndAnonymous_WhenAllowed()
         {
             _fixture = await ServerFixture.StartAsync(allowInsecure: true, allowAnonymous: true);

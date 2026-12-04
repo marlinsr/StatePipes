@@ -39,6 +39,9 @@ namespace StatePipes.Test.OpcUaServer.Messages
 
     public record CountEvent(int Count) : IEvent;
 
+    /// <summary>Fields named like the server's own per-event variables.</summary>
+    public record ReservedNamesEvent(string Raw, int ReceivedCount, DateTime LastReceived) : IEvent;
+
     /// <summary>Builds a service's self-description from compiled message types, as the service itself does.</summary>
     internal static class Describe
     {
@@ -53,4 +56,9 @@ namespace StatePipes.Test.OpcUaServer.Messages
 namespace StatePipes.Test.OpcUaServer.Messages.Other
 {
     public record PumpStatusEvent(int Pressure) : IEvent;
+
+    /// <summary>Same members as Messages.Measurement, in another namespace.</summary>
+    public record Measurement(double Value, string Units);
+
+    public record MeasurementHolderEvent(Measurement M) : IEvent;
 }

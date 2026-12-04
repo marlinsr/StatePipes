@@ -66,6 +66,21 @@ namespace StatePipes.Test.OpcUaServer
         }
 
         [TestMethod]
+        public void StructureFieldTypeChanged_ReplacesItsChildrenToo()
+        {
+            var next = Copy(V1());
+            next.TypeSerializations.AddRange(Describe.Types(typeof(Messages.Other.MeasurementHolderEvent)).TypeSerializations);
+            foreach (var description in Descriptions(next, Pump))
+            {
+                var index = description.Properties.FindIndex(p => p.Name == "Speed");
+                description.Properties[index] = new ParameterDescription("Speed", typeof(Messages.Other.Measurement).FullName!, false, []);
+            }
+            var replaced = ModelDiff.Between(Model(V1()), Model(next)).ReplacedNodes.Select(n => n.Path).ToList();
+            CollectionAssert.IsSubsetOf(new[] { $"Events.{Pump}.Speed", $"Events.{Pump}.Speed.Value", $"Events.{Pump}.Speed.Units" }, replaced);
+            Assert.IsTrue(replaced.IndexOf($"Events.{Pump}.Speed") < replaced.IndexOf($"Events.{Pump}.Speed.Value"), "parents before children");
+        }
+
+        [TestMethod]
         public void StructureFieldAdded_ReplacesDataType_AndAddsChildVariable()
         {
             var next = Copy(V1());

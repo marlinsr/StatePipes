@@ -77,9 +77,11 @@ namespace StatePipes.OpcUaServer.Model
                 var path = $"{EventsPath}.{e.FullName}";
                 nodes.Add(new NodeSpec(path, EventsPath, eventNames[e.FullName], NodeSpecKind.Object, null, [], null, e.FullName));
                 AddFieldNodes(nodes, builder, path, null, fields, e.FullName);
-                nodes.Add(Extra(path, LastReceivedName, DataTypeIds.DateTime, typeof(DateTime), e.FullName));
-                nodes.Add(Extra(path, ReceivedCountName, DataTypeIds.UInt64, typeof(ulong), e.FullName));
-                nodes.Add(Extra(path, RawName, DataTypeIds.String, typeof(string), e.FullName));
+                // A field named like one of these keeps its name; the server's variable of that name is left out.
+                var fieldNames = fields.Select(f => f.Name).ToHashSet();
+                if (!fieldNames.Contains(LastReceivedName)) nodes.Add(Extra(path, LastReceivedName, DataTypeIds.DateTime, typeof(DateTime), e.FullName));
+                if (!fieldNames.Contains(ReceivedCountName)) nodes.Add(Extra(path, ReceivedCountName, DataTypeIds.UInt64, typeof(ulong), e.FullName));
+                if (!fieldNames.Contains(RawName)) nodes.Add(Extra(path, RawName, DataTypeIds.String, typeof(string), e.FullName));
             }
             var commandNames = BrowseNames(commands.Select(c => c.FullName));
             foreach (var c in commands)

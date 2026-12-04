@@ -45,6 +45,10 @@ Objects/
 - Browse names are the short type names; when two types in the same folder share one, both use their full names.
 - A value-object field is a variable of its Structure holding the whole value, with one child variable per member,
   recursively. An array of value objects is one variable holding an array of the Structure, without children.
+- An event field named `LastReceived`, `ReceivedCount` or `Raw` keeps its name; that event then has no server
+  variable of the same name.
+- `TransitionCount`, `PreviousState` and `LastTransition` change only on transitions the service broadcasts; re-reading
+  the states after a (re)discovery does not count as one.
 - Framework messages (everything in the `StatePipes.Messages` namespace) never appear under `Events/` or `Commands/`.
 - Everything except the methods is read-only. `OPCUA_COMMAND_FILTER` narrows the methods; `OPCUA_READ_ONLY` removes them.
 - When a rediscovery changes the address space, a `GeneralModelChangeEvent` is raised on the `<EXCHANGE>` folder.
@@ -92,7 +96,8 @@ strings, value objects and arrays, and is sent as JSON `null`.
 
 Endpoints offer `Basic256Sha256` with Sign and SignAndEncrypt, plus `None` only with `OPCUA_ALLOW_INSECURE=true`.
 Anonymous sessions are refused unless `OPCUA_ANONYMOUS=true`; with `OPCUA_USERNAME` set, that one user and password are
-accepted. One of the two must be configured. Client certificates must be trusted: copy them from `/pki/rejected/certs`
+accepted; it needs a non-empty `OPCUA_PASSWORD` or `OPCUA_PASSWORD_PATH`. One of the two must be configured, or the
+server refuses to start. Client certificates must be trusted: copy them from `/pki/rejected/certs`
 to `/pki/trusted/certs`, or set `OPCUA_AUTO_ACCEPT_UNTRUSTED=true` for development.
 
 ## Connecting Ignition

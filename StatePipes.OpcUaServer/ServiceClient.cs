@@ -28,10 +28,11 @@ namespace StatePipes.OpcUaServer
         private bool _connected;
 
         /// <summary>
-        /// Every event and response except HeartbeatEvent: (type full name = routing key, body, received UTC). Raised on
-        /// the transport thread: handlers must only enqueue.
+        /// Every event and response except HeartbeatEvent: (type full name = routing key, body, received UTC, whether it
+        /// came as a response to this client rather than as a broadcast event). Raised on the transport thread: handlers
+        /// must only enqueue.
         /// </summary>
-        public Action<string, byte[], DateTime>? OnMessage { get; set; }
+        public Action<string, byte[], DateTime, bool>? OnMessage { get; set; }
         /// <summary>Raised when <see cref="IsConnected"/> changes.</summary>
         public Action<bool>? OnConnectedChanged { get; set; }
 
@@ -75,8 +76,8 @@ namespace StatePipes.OpcUaServer
         {
             try
             {
-                channel.ConfigureBus(_id, CommunicationsType.Event, busConfig.EventExchangeName, Receive, ISimpleConnectionChannel.DefaultRoutingKeys);
-                channel.ConfigureBus(_id, CommunicationsType.Response, busConfig.ResponseExchangeName, Receive, ISimpleConnectionChannel.DefaultRoutingKeys, true);
+                channel.ConfigureBus(_id, CommunicationsType.Event, busConfig.EventExchangeName, (b, k, r) => Receive(b, k, false), ISimpleConnectionChannel.DefaultRoutingKeys);
+                channel.ConfigureBus(_id, CommunicationsType.Response, busConfig.ResponseExchangeName, (b, k, r) => Receive(b, k, true), ISimpleConnectionChannel.DefaultRoutingKeys, true);
                 channel.ConfigureBus(_id, CommunicationsType.Command, busConfig.CommandExchangeName);
             }
             catch (Exception ex)
@@ -85,7 +86,7 @@ namespace StatePipes.OpcUaServer
             }
         }
 
-        private void Receive(byte[] body, string routingKey, ReadOnlyMemory<byte> replyToRaw)
+        private void Receive(byte[] body, string routingKey, bool isResponse)
         {
             var now = time.GetUtcNow().UtcDateTime;
             if (routingKey == HeartbeatType)
@@ -94,7 +95,7 @@ namespace StatePipes.OpcUaServer
                 Evaluate();
                 return;
             }
-            OnMessage?.Invoke(routingKey, body, now);
+            OnMessage?.Invoke(routingKey, body, now, isResponse);
         }
 
         /// <summary>The heartbeat interval, or sooner when the last heartbeat expires first, so a lost service is seen at the timeout.</summary>

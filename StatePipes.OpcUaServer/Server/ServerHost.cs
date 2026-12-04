@@ -12,6 +12,8 @@ namespace StatePipes.OpcUaServer.Server
             // With no user token policy the stack would fall back to Anonymous, which is refused unless configured.
             if (!settings.AllowAnonymous && string.IsNullOrEmpty(settings.UserName))
                 throw new InvalidOperationException("No client could open a session: set OPCUA_ANONYMOUS=true or OPCUA_USERNAME and OPCUA_PASSWORD");
+            if (!string.IsNullOrEmpty(settings.UserName) && string.IsNullOrEmpty(settings.Password))
+                throw new InvalidOperationException("OPCUA_USERNAME is set without a password: set OPCUA_PASSWORD or OPCUA_PASSWORD_PATH");
             var configuration = await BuildConfigurationAsync(settings, telemetry, ct);
             StatePipesOpcUaServer server = new(telemetry, settings);
             await server.StartAsync(configuration, ct);

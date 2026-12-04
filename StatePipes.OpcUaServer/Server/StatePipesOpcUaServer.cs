@@ -1,5 +1,6 @@
 using Opc.Ua;
 using Opc.Ua.Server;
+using System.Security.Cryptography;
 using System.Text;
 using static StatePipes.ProcessLevelServices.LoggerHolder;
 
@@ -40,8 +41,9 @@ namespace StatePipes.OpcUaServer.Server
         /// <summary>Accepts only the one configured user; the stack only offers UserName tokens when one is configured.</summary>
         private ValueTask<IUserIdentity> VerifyUserName(UserNameIdentityTokenHandler token, CancellationToken ct)
         {
-            var password = Encoding.UTF8.GetString(token.DecryptedPassword ?? []);
-            if (_settings.UserName != null && token.UserName == _settings.UserName && password == (_settings.Password ?? string.Empty))
+            var password = token.DecryptedPassword ?? [];
+            if (_settings.UserName != null && !string.IsNullOrEmpty(_settings.Password) && token.UserName == _settings.UserName
+                && CryptographicOperations.FixedTimeEquals(password, Encoding.UTF8.GetBytes(_settings.Password)))
                 return ValueTask.FromResult<IUserIdentity>(new UserIdentity(token));
             Log?.LogWarning($"Refused OPC UA user {token.UserName}");
             throw new ServiceResultException(StatusCodes.BadUserAccessDenied, "Invalid username or password");
